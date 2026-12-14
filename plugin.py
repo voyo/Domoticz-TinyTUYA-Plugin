@@ -9374,6 +9374,8 @@ REFRESH_UNIT = 200
 # Sync names button: one per plugin, on the first device listed in Mode5. Pressing it renames the units
 # of every device whose name was changed in the Tuya / Smart Life app
 SYNC_NAMES_UNIT = 201
+# The button does not describe the device it sits on, so its name does not follow the device name
+SYNC_NAMES_NAME = 'Tuya: copy device names from app'
 
 def CreateRefreshUnits():
     wanted = [dev_id.strip() for dev_id in (Parameters.get('Mode5') or '').split(',') if dev_id.strip()]
@@ -9383,8 +9385,15 @@ def CreateRefreshUnits():
     for dev in devs:
         if dev['id'] in wanted and dev['id'] in Devices and createDevice(dev['id'], REFRESH_UNIT):
             DomoticzEx.Unit(Name=dev['name'] + ' (Refresh)', DeviceID=dev['id'], Unit=REFRESH_UNIT, Type=244, Subtype=73, Switchtype=9, Used=1).Create()
-        if dev['id'] == sync_holder and dev['id'] in Devices and createDevice(dev['id'], SYNC_NAMES_UNIT):
-            DomoticzEx.Unit(Name=dev['name'] + ' (Sync names)', DeviceID=dev['id'], Unit=SYNC_NAMES_UNIT, Type=244, Subtype=73, Switchtype=9, Used=1).Create()
+        if dev['id'] == sync_holder and dev['id'] in Devices:
+            if createDevice(dev['id'], SYNC_NAMES_UNIT):
+                DomoticzEx.Unit(Name=SYNC_NAMES_NAME, DeviceID=dev['id'], Unit=SYNC_NAMES_UNIT, Type=244, Subtype=73, Switchtype=9, Used=1).Create()
+            else:
+                # Earlier versions named it '<device name> (Sync names)'
+                unit = Devices[dev['id']].Units[SYNC_NAMES_UNIT]
+                if str(unit.Name) != SYNC_NAMES_NAME:
+                    unit.Name = SYNC_NAMES_NAME
+                    unit.Update(Log=False, UpdateProperties=True)
 
 _UNIT_SUFFIX = re.compile(r' \(([^()]*)\)$')
 
@@ -9428,7 +9437,9 @@ def SyncNames():
                 continue
             units = Devices[dev_id].Units
             bases = {}
-            for unit in units.values():
+            for unit_no, unit in units.items():
+                if unit_no == SYNC_NAMES_UNIT:
+                    continue  # the button has its own fixed name
                 base = _split_unit_name(str(unit.Name))[0]
                 bases[base] = bases.get(base, 0) + 1
             old_base = max(bases, key=bases.get)
@@ -9438,6 +9449,8 @@ def SyncNames():
             if old_base == new_name:
                 continue
             for unit_no, unit in units.items():
+                if unit_no == SYNC_NAMES_UNIT:
+                    continue
                 base, suffix = _split_unit_name(str(unit.Name))
                 if base == new_name:
                     continue  # already has the new name, e.g. a button created after the rename
