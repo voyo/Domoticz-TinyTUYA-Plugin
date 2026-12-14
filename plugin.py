@@ -9439,6 +9439,8 @@ def SyncNames():
                 continue
             for unit_no, unit in units.items():
                 base, suffix = _split_unit_name(str(unit.Name))
+                if base == new_name:
+                    continue  # already has the new name, e.g. a button created after the rename
                 if base != old_base:
                     skipped += 1
                     Log(device=dev_id, unit=unit_no, event='sync-names', message=f"kept '{unit.Name}': name was changed by hand")
