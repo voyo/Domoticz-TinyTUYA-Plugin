@@ -185,3 +185,4 @@
 | 3.4.2a | Fix: RGBIC spotlight no longer gets aromatherapy template. #232|
 | 3.4.2b | Cloud poll/fallback: keep last readings on API error; do not advance last-success time |
 | 3.4.2c | Solar (PV hybrid) air conditioners (category kt): grid/PV power (W), total and PV-saved energy (kWh), PV share, operation state, switches for anion, heat, mute, swing and AC limiter |
+| 3.4.2d | Sync names button: copies device names changed in the Tuya app to the Domoticz units |
