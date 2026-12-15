@@ -1892,6 +1892,23 @@ treating it as motion would pulse the sensor on every poll.
 
 ### Current (Version 3.4.2)
 
+**No device list loaded = no orphan scan**
+
+When the Tuya cloud cannot be reached at startup (observed: the DNS
+resolver was down, `Failed to resolve 'openapi.tuyaeu.com'`), the
+startup thread logs `Tuya initialization failed` and returns, but
+`devs` is still the empty list set just before the fetch. The poll
+cycle that follows still reaches the orphaned-device scan, which then
+sees an empty `tuya_ids` and marks every existing device inactive
+(`Used=0`, `device removed ... no longer reported by Tuya`). Nothing
+sets `Used=1` again, so all devices stay hidden after the network
+returns, even though they are still reachable on the LAN.
+
+The scan now skips the orphan marking while `devs` is empty. The
+ignore-list branch is unchanged. A device genuinely removed from the
+account is still marked inactive as soon as a non-empty device list is
+loaded.
+
 **A testdata fixture schema belongs to one device only (issues #232, #236)**
 
 Two users reported units that belong to a completely different device
